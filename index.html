@@ -273,13 +273,8 @@ footer .wrap{border-top:1px solid var(--rule);padding-top:20px}
     <p class="lede"><span id="hall-lede">Ella Fitzgerald is the most reliable guest: she's on 16 of the 27 playlists. The Tabernacle Choir at Temple Square has the most songs overall, 39 of them, spread across 15 years.</span></p>
     <div class="chart" id="hof-chart">
       <h3>Playlists each artist appears on</h3>
-      <p class="sub">Out of <span data-v="lists">30</span> playlists, counting the <span data-v="npv">3</span> previews. Hover a bar for the artist's total songs.</p>
+      <p class="sub">Out of <span data-v="lists">30</span> playlists, counting the <span data-v="npv">3</span> previews. <b style="color:var(--berry)">Red</b> is on the most playlists; <b style="color:var(--gold)">gold</b> marks the two artists with the most songs. Hover any bar for its song count.</p>
       <svg id="hof" role="img" aria-label="Bar chart of the artists who appear on the most playlists"></svg>
-    </div>
-    <div class="chart" id="hofs-chart">
-      <h3>Songs by each artist</h3>
-      <p class="sub">Total songs across all <span data-v="lists">30</span> playlists, previews included. Hover a bar to see how many playlists they're spread across.</p>
-      <svg id="hofs" role="img" aria-label="Bar chart of the artists with the most songs"></svg>
     </div>
   </div>
 </section>
@@ -419,8 +414,8 @@ if(discs)Y.forEach(d=>{
 });
 
 /* Hall of fame */
-function drawHof(){hofChart($('#hof'),DATA.hof,1,Y.length);hofChart($('#hofs'),DATA.hofs,2,Math.ceil(DATA.hofs[0][2]/10)*10)}
-function hofChart(svg,list,m,N){
+function drawHof(){const big=[...DATA.hof].sort((a,b)=>b[2]-a[2]).slice(0,2).map(h=>h[0]);hofChart($('#hof'),DATA.hof,1,Y.length,big)}
+function hofChart(svg,list,m,N,big){
   svg.innerHTML='';
   const W=svg.parentNode.clientWidth-36, narrow=W<560, lw=narrow?150:240, rowH=30, H=list.length*rowH+24;
   svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
@@ -429,9 +424,9 @@ function hofChart(svg,list,m,N){
   list.forEach(([name,yrs,tr],i)=>{const v=m===1?yrs:tr;
     const y=i*rowH+4, g=el('g',{},svg);
     el('text',{x:lw-10,y:y+15,'text-anchor':'end',class:'lbl'},g,name.replace('The Tabernacle Choir at Temple Square',narrow?'Tabernacle Choir':'The Tabernacle Choir'));
-    const w=sx(v)-x0;
-    el('rect',{x:x0,y:y+3,width:w,height:rowH-12,fill:i===0?css('--berry'):css('--pine'),rx:4},g);
-    el('text',{x:x0+w+6,y:y+15,class:'val'},g,v);
+    const w=sx(v)-x0, gold=big.includes(name);
+    el('rect',{x:x0,y:y+3,width:w,height:rowH-12,fill:i===0?css('--berry'):gold?css('--gold'):css('--pine'),rx:4},g);
+    const t=el('text',{x:x0+w+6,y:y+15,class:'val'},g,v);if(gold){const s=el('tspan',{'font-weight':700,fill:css('--gold')},t,'  ·  '+tr+' songs')}
     el('rect',{x:0,y:y,width:W,height:rowH,fill:'transparent'},g);
     bindTip(g,()=>`<b>${esc(name)}</b><br>On ${yrs} of ${Y.length} playlists, counting the ${PV.size} previews<br>${tr} song${tr>1?'s':''} in all`);
   });
