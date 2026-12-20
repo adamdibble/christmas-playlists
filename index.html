@@ -297,11 +297,11 @@ footer .wrap{border-top:1px solid var(--rule);padding-top:20px}
   <div class="wrap">
     <span class="kicker">The hits and the deep cuts</span>
     <h2>Billion-stream hits, next to songs almost nobody streams</h2>
-    <p class="lede">Measured by all-time Spotify streams of the recordings on these playlists, 11 songs have topped a billion plays, led by Mariah Carey. Almost half the collection sits at the other end: songs with fewer than about a million plays.</p>
+    <p class="lede">Measured by all-time Spotify streams of the recordings on these playlists, 12 songs have topped a billion plays, led by Mariah Carey. Almost half the collection sits at the other end: songs with fewer than about a million plays.</p>
     <div class="chart">
-      <h3>The 10 most-streamed songs on the playlists</h3>
-      <p class="sub">All-time Spotify streams for each recording. Hover a bar to see which playlist it's on.</p>
-      <svg id="hitchart" role="img" aria-label="Bar chart of the 10 most-streamed songs on the playlists"></svg>
+      <h3>The 10 most-streamed songs on the playlists, and 5 that got away</h3>
+      <p class="sub">All-time Spotify streams for each recording, as of December 2026. <b style="color:var(--gold)">Gold</b> bars are the five most-streamed Christmas recordings that aren't on any playlist yet. Hover a bar for details.</p>
+      <svg id="hitchart" role="img" aria-label="Bar chart of the 10 most-streamed songs on the playlists, plus the 5 most-streamed Christmas songs not yet on one"></svg>
     </div>
   </div>
 </section>
@@ -613,24 +613,30 @@ const shelf=$('#shelfgrid');
   size();frame();addEventListener('resize',size)})();
 
 
-const HITS=[["All I Want for Christmas Is You", "Mariah Carey", 2003, 2566151737], ["Last Christmas", "Wham!", 2025, 2281963836], ["Santa Tell Me", "Ariana Grande", 2019, 1548015574], ["Snowman", "Sia", 2022, 1538988701], ["Jingle Bell Rock", "Bobby Helms", 2002, 1488108402], ["Rockin' Around the Christmas Tree", "Brenda Lee", 2000, 1439229666], ["It's Beginning to Look a Lot Like Christmas", "Michael Bublé", 2016, 1375349518], ["It's the Most Wonderful Time of the Year", "Andy Williams", 2003, 1214025507], ["Mistletoe", "Justin Bieber", 2025, 1094711045], ["Underneath the Tree", "Kelly Clarkson", 2020, 1036615404], ["Let It Snow! Let It Snow! Let It Snow!", "Dean Martin", 2002, 1008868314], ["Feliz Navidad", "José Feliciano", 2003, 987145997], ["Holly Jolly Christmas", "Michael Bublé", 2022, 914901196], ["Sleigh Ride", "The Ronettes", 2013, 824931451], ["Happy Xmas (War Is Over)", "John Lennon & Yoko Ono", 2000, 809203503], ["The Christmas Song", "Nat King Cole", 2001, 759950122], ["Let It Snow! Let It Snow! Let It Snow!", "Frank Sinatra", 2020, 745147323], ["Do They Know It's Christmas?", "Band Aid", 2025, 735297020], ["Wonderful Christmastime", "Paul McCartney", 2020, 717620083], ["White Christmas", "Bing Crosby", 2025, 659931892]];
+const HITS=[["All I Want for Christmas Is You", "Mariah Carey", 2003, 2738256611], ["Last Christmas", "Wham!", 2025, 2459655921], ["Rockin' Around the Christmas Tree", "Brenda Lee", 2000, 1710892122], ["Santa Tell Me", "Ariana Grande", 2019, 1663715187], ["Snowman", "Sia", 2022, 1656166392], ["Jingle Bell Rock", "Bobby Helms", 2002, 1612102024], ["It's Beginning to Look a Lot Like Christmas", "Michael Bublé", 2016, 1465545685], ["It's the Most Wonderful Time of the Year", "Andy Williams", 2003, 1305968306], ["Mistletoe", "Justin Bieber", 2025, 1168860451], ["Underneath the Tree", "Kelly Clarkson", 2020, 1146342013], ["Let It Snow! Let It Snow! Let It Snow!", "Dean Martin", 2002, 1099834311], ["Feliz Navidad", "José Feliciano", 2003, 1080019570], ["Holly Jolly Christmas", "Michael Bublé", 2022, 989092071], ["Sleigh Ride", "The Ronettes", 2013, 906360160], ["Happy Xmas (War Is Over)", "John Lennon & Yoko Ono", 2000, 873392075], ["The Christmas Song", "Nat King Cole", 2001, 828288826], ["Do They Know It's Christmas?", "Band Aid", 2025, 786607235], ["Let It Snow! Let It Snow! Let It Snow!", "Frank Sinatra", 2020, 785037546], ["Wonderful Christmastime", "Paul McCartney", 2020, 775963298], ["White Christmas", "Bing Crosby", 2025, 659931892]];
+const MISS=[["Driving Home for Christmas", "Chris Rea", 750104950], ["Merry Christmas Everyone", "Shakin' Stevens", 702019646], ["Santa Baby", "Eartha Kitt", 464627773], ["Santa Claus Is Coming to Town", "Michael Bublé", 418769122], ["Last Christmas", "Ariana Grande", 353905284]];
 const fmtS=v=>v>=1e9?(v/1e9).toFixed(2)+'B':Math.round(v/1e6)+'M';
 function drawHits(){
   const svg=$('#hitchart'); svg.innerHTML='';
-  const W=svg.parentNode.clientWidth-36, narrow=W<620, lw=narrow?170:330, rowH=narrow?40:30, H=10*rowH+24;
+  const W=svg.parentNode.clientWidth-36, narrow=W<620, lw=narrow?170:390, rowH=narrow?40:30, gap=34, H=15*rowH+gap+24;
   svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
-  const max=2.6e9, x0=lw, x1=W-60, sx=v=>x0+(x1-x0)*v/max;
+  const max=2.8e9, x0=lw, x1=W-60, sx=v=>x0+(x1-x0)*v/max;
   [0,1e9,2e9].forEach(t=>{el('line',{x1:sx(t),x2:sx(t),y1:0,y2:H-20,stroke:css('--rule')},svg);el('text',{x:sx(t),y:H-4,'text-anchor':'middle'},svg,t?(t/1e9)+'B':'0')});
-  HITS.slice(0,10).forEach(([song,artist,yr,v],i)=>{
-    const y=i*rowH+4, g=el('g',{},svg);
+  const row=(song,artist,v,y,fill,tip)=>{const g=el('g',{},svg);
     if(narrow){el('text',{x:lw-10,y:y+13,'text-anchor':'end',class:'lbl'},g,song.length>22?song.slice(0,21)+'…':song);el('text',{x:lw-10,y:y+28,'text-anchor':'end'},g,artist)}
     else el('text',{x:lw-10,y:y+15,'text-anchor':'end',class:'lbl'},g,song+' · '+artist);
     const w=sx(v)-x0;
-    el('rect',{x:x0,y:y+3,width:w,height:Math.min(18,rowH-12),fill:v>=1e9?css('--berry'):css('--pine'),rx:4},g);
+    el('rect',{x:x0,y:y+3,width:w,height:Math.min(18,rowH-12),fill,rx:4},g);
     el('text',{x:x0+w+6,y:y+15,class:'val'},g,fmtS(v));
     el('rect',{x:0,y:y,width:W,height:rowH,fill:'transparent'},g);
-    bindTip(g,()=>`<b>${esc(song)}</b><br>${esc(artist)}<br>${v.toLocaleString()} Spotify streams<br>On the ${yr} playlist`);
-  });
+    bindTip(g,tip)};
+  HITS.slice(0,10).forEach(([song,artist,yr,v],i)=>row(song,artist,v,i*rowH+4,v>=1e9?css('--berry'):css('--pine'),
+    ()=>`<b>${esc(song)}</b><br>${esc(artist)}<br>${v.toLocaleString()} Spotify streams<br>On the ${yr} playlist`));
+  const y0=10*rowH+4+gap;
+  el('line',{x1:0,x2:W,y1:y0-gap/2-6,y2:y0-gap/2-6,stroke:css('--rule'),'stroke-dasharray':'4 4'},svg);
+  el('text',{x:lw-10,y:y0-8,'text-anchor':'end',class:'lbl',style:'fill:'+css('--gold')+';font-weight:600'},svg,'Not on a playlist yet');
+  MISS.forEach(([song,artist,v],i)=>row(song,artist,v,y0+i*rowH,css('--gold'),
+    ()=>`<b>${esc(song)}</b><br>${esc(artist)}<br>${v.toLocaleString()} Spotify streams<br>Not on any playlist yet`));
 }
 
 function drawSacred(){
