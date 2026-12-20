@@ -730,12 +730,15 @@ function drawGH(){const svg=$('#ghchart');svg.innerHTML='';
 
 /* How far: every song back to back, at four speeds */
 const TRIP=(()=>{const sec=Y.reduce((a,d)=>a+d.sec,0),h=sec/3600;
-  const M={marathon:26.2,coast:2790,earth:24901,moon:238855};
+  const M={marathon:26.2,coast:2790,tpa:2000,earth:24901,moon:238855};
+  const ABOUT=r=>{const e=r-Math.round(r);return Math.abs(e)<.08?'About':e<0?'Nearly':'Just over'};
+  const NUM=r=>{const n=Math.round(r);return ['zero','one','two','three','four','five','six','seven','eight','nine','ten'][n]||n.toLocaleString()};
+  const FRAC=x=>x<.15?'':x<.29?'a quarter':x<.42?'a third':x<.58?'half':x<.71?'two-thirds':x<.88?'three-quarters':'nearly all';
   const modes=[
-    {k:'foot',name:'On foot',spd:3,note:'a steady 3 mph walk',cmp:d=>`About ${Math.round(d/M.marathon)} marathons, back to back, without a break.`},
-    {k:'car',name:'By car',spd:65,note:'65 mph on the interstate',cmp:d=>`New York to Los Angeles, with ${(Math.round((d-M.coast)/10)*10).toLocaleString()} miles to spare.`},
-    {k:'plane',name:'By plane',spd:550,note:'a jet at 550 mph',cmp:d=>d>M.earth?`All the way around the Earth, plus ${(Math.round((d-M.earth)/100)*100).toLocaleString()} more miles.`:`${Math.round(100*d/M.earth)}% of the way around the Earth.`},
-    {k:'shuttle',name:'By space shuttle',spd:17500,note:'17,500 mph in orbit',cmp:d=>`${Math.round(d/26450)} trips around the planet, or to the Moon and back ${(r=>r>=1.85&&r<2?'nearly twice':r.toFixed(1)+' times')(d/(2*M.moon))}.`}];
+    {k:'foot',name:'On foot',spd:3,note:'a steady 3 mph walk',cmp:d=>`${ABOUT(d/M.marathon)} ${NUM(d/M.marathon)} marathons, back to back, without a break.`},
+    {k:'car',name:'By car',spd:65,note:'65 mph on the interstate',cmp:d=>{const r=d/(2*M.tpa);return r>=1?`A full round trip from Tampa to Phoenix${r>=1.4?', and most of another':''}.`:r>=.85?'Almost a round trip from Tampa to Phoenix.':`Tampa to Phoenix${r>=.6?' and partway home again':''}.`}},
+    {k:'plane',name:'By plane',spd:550,note:'a jet at 550 mph',cmp:d=>{const r=d/M.earth,w=Math.floor(r),f=FRAC(r-w);return w<1?`${f||'Part'} of the way around the Earth.`:`${['','Once','Twice','Three times'][w]||w+' times'} around the Earth${f?`, then ${f} of the way around again`:''}.`}},
+    {k:'shuttle',name:'By space shuttle',spd:17500,note:'17,500 mph in orbit',cmp:d=>`${ABOUT(d/26450)} ${Math.round(d/26450)} laps around the Earth, or to the Moon and back ${(r=>r<1.3?'once':r<2.45?'twice':r<3.45?'three times':Math.round(r)+' times')(d/(2*M.moon))}.`}];
   modes.forEach(m=>m.d=Math.round(m.spd*h));
   return {sec,h,M,modes}})();
 (()=>{const T=TRIP;$('#trip-h').textContent=Math.round(T.h);
@@ -754,7 +757,7 @@ function drawTrip(){const T=TRIP,lo=Math.log10(10),hi=Math.log10(1e6);
     const W=svg.parentNode.clientWidth,H=46,y=26,x0=10,x1=W-12,sx=v=>x0+(x1-x0)*(Math.log10(Math.max(10,v))-lo)/(hi-lo);
     svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
     el('line',{x1:x0,x2:x1,y1:y,y2:y,stroke:css('--rule'),'stroke-width':6,'stroke-linecap':'round'},svg);
-    const sm=W<480;[[T.M.marathon,'Marathon'],[T.M.coast,sm?'Coast':'Coast to coast'],[T.M.earth,sm?'Earth':'Around the Earth'],[T.M.moon,sm?'Moon':'To the Moon']].forEach(([v,l])=>{
+    const sm=W<480;[[T.M.marathon,'Marathon'],[T.M.tpa,sm?'Phoenix':'Tampa to Phoenix'],[T.M.earth,sm?'Earth':'Around the Earth'],[T.M.moon,sm?'Moon':'To the Moon']].forEach(([v,l])=>{
       const x=sx(v);el('line',{x1:x,x2:x,y1:y-7,y2:y+7,stroke:css('--ink-3'),'stroke-width':1},svg);el('text',{x,y:H-1,'text-anchor':'middle'},svg,l)});
     const col=m.k==='shuttle'?css('--berry'):css('--pine'),bar=el('line',{x1:x0,x2:x0,y1:y,y2:y,stroke:col,'stroke-width':6,'stroke-linecap':'round'},svg);
     const ic=el('g',{fill:col,stroke:col,transform:`translate(${x0},${y-12})`},svg);ic.innerHTML=ICON[m.k];
