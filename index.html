@@ -486,6 +486,13 @@ footer .wrap{border-top:1px solid var(--rule);padding-top:20px}
       <div class="wdet" id="wdet" aria-live="polite"><p class="sub">Tap any word above.</p></div>
       <p class="sub" style="margin-top:12px">Covers 54 traditional carols and hymns (pre-1929, public domain) and 24 modern standards, about 44% of all your sung tracks. Filler words like "the" and "and," and sounds like "fa la la" and "pa rum pum pum," are left out of the cloud and counted in the tallies above.</p>
     </div>
+    <div class="chart">
+      <h3>Word duels, year by year</h3>
+      <p class="sub">How often each year's songs sing one word against another, counted from the songs the cloud covers. Pick a duel; hover a year for the numbers, or click to open the playlist.</p>
+      <div class="wmode" id="wduel" role="group" aria-label="Pick a duel"></div>
+      <div class="legend" id="wduellg"></div>
+      <svg id="wduelsvg" role="img" aria-label="Column chart comparing two words sung in each year"></svg>
+    </div>
   </div>
 </section>
 <section id="ages">
@@ -999,7 +1006,26 @@ function drawWords(){const box=$('#wcloud');box.innerHTML='';
     const c=wcat(e[0]);b.style.color=c?css(c[1]):css('--ink-2');if(r>.45)b.style.fontWeight=600;
     b.setAttribute('aria-pressed',e[0]===wSel);b.title=`${e[0]}: ${t.toLocaleString()}`;b.addEventListener('click',()=>wShow(e));box.appendChild(b)});
   if(wSel){const e=WD.words.find(x=>x[0]===wSel);if(e&&wTot(e,wMode))wShow(e);else $('#wdet').innerHTML='<p class="sub">Tap any word above.</p>'}}
-function drawAll(){drawHits();drawHof();drawGH();drawHeat();drawSacred();drawThemes();drawMood();drawGenres();drawWords();drawAges();drawTrip()}
+const YW={"years":[2000,2001,2002,2003,2004,2005,2006,2007,2008,2009,2010,2011,2012,2013,2014,2015,2016,2017,2018,2019,2020,2021,2022,2023,2024,2025,2026,2027,2028,2029,2030,2031,2032,2033],"cov":[10,8,11,8,9,6,9,9,17,9,12,12,8,8,11,13,9,9,11,14,12,11,11,9,0,16,16,15,31,14,31,24,2,5],"sung":[19,13,23,24,15,23,12,24,35,18,29,50,22,21,22,22,19,23,23,21,23,25,26,22,0,47,46,23,75,29,52,34,7,33],"w":{"jesus":[10,10,12,14,0,0,13,5,44,11,2,15,10,4,13,14,0,12,6,11,10,8,15,6,0,16,15,16,30,8,22,15,0,0],"santa":[43,1,3,0,8,2,0,0,0,0,9,1,1,6,0,0,43,0,2,9,1,1,8,1,0,9,6,7,50,8,52,1,0,0],"snow":[3,4,11,3,6,2,0,17,0,0,6,4,3,13,3,6,9,2,12,5,15,12,8,8,0,7,10,6,13,14,27,8,0,0],"love":[3,5,6,9,13,2,1,9,13,5,7,6,1,0,9,18,12,5,2,4,9,9,6,4,0,12,11,5,17,9,26,9,1,3],"peace":[5,3,2,0,0,2,0,2,13,10,0,3,4,4,7,8,1,0,6,3,3,4,3,1,0,3,9,0,16,6,16,2,0,0],"joy":[1,2,7,6,6,2,3,2,9,11,0,2,2,1,14,2,0,1,1,10,2,2,2,2,0,6,9,19,9,11,10,19,0,0],"night":[14,15,4,1,4,3,6,3,13,10,2,10,8,2,4,14,11,4,3,13,16,17,19,11,0,14,20,4,27,14,28,18,0,0],"day":[23,6,4,6,1,0,2,7,5,6,27,1,6,6,6,34,4,7,7,22,11,5,2,5,0,10,5,7,12,8,16,22,3,0]}};
+const DUELS=[['jesus','santa','Jesus & Christ','Santa & Claus','--gold','--th-n'],['snow','love','Snow','Love','--th-w','--pine'],['joy','peace','Joy','Peace','--th-c','--th-p'],['night','day','Night','Day','--ink','--gold']];
+let wDuel=0;
+(()=>{const box=$('#wduel');DUELS.forEach((d,i)=>{const b=document.createElement('button');b.type='button';b.textContent=`${d[2]} vs ${d[3]}`;b.setAttribute('aria-pressed',i===0);
+  b.addEventListener('click',()=>{wDuel=i;box.querySelectorAll('button').forEach((x,k)=>x.setAttribute('aria-pressed',k===i));drawDuel()});box.appendChild(b)})})();
+function drawDuel(){const svg=$('#wduelsvg');svg.innerHTML='';const [a,b,la,lb,ca,cb]=DUELS[wDuel];
+  const lg=$('#wduellg');lg.innerHTML='';[[la,ca,YW.w[a]],[lb,cb,YW.w[b]]].forEach(([n,c,v])=>{const s=document.createElement('span');s.innerHTML='<i></i>';s.querySelector('i').style.background=css(c);s.append(`${n} · ${v.reduce((x,y)=>x+y,0)}`);lg.appendChild(s)});
+  const W=svg.parentNode.clientWidth-36,H=260,X0=30,X1=W-4,Y0=10,Y1=H-26,mid=(Y0+Y1)/2,n=YW.years.length,bw=(X1-X0)/n;
+  const mx=Math.max(1,...YW.w[a],...YW.w[b]),sh=v=>(mid-Y0-4)*v/mx;svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
+  el('line',{x1:X0,x2:X1,y1:mid,y2:mid,stroke:css('--rule')},svg);
+  el('text',{x:X0-4,y:Y0+10,'text-anchor':'end'},svg,'↑');el('text',{x:X0-4,y:Y1,'text-anchor':'end'},svg,'↓');
+  const Ymap={};Y.forEach(d=>Ymap[d.y]=d);
+  YW.years.forEach((y,k)=>{const va=YW.w[a][k],vb=YW.w[b][k],x=X0+k*bw,g=el('g',{},svg);
+    if(va)el('rect',{x:x+1.5,y:mid-sh(va),width:Math.max(2,bw-3),height:sh(va),rx:2,fill:css(ca)},g);
+    if(vb)el('rect',{x:x+1.5,y:mid,width:Math.max(2,bw-3),height:sh(vb),rx:2,fill:css(cb)},g);
+    if(k%(W<560?4:2)===0)el('text',{x:x+bw/2,y:H-8,'text-anchor':'middle'},g,"'"+String(y).slice(2));
+    el('rect',{x,y:Y0,width:bw,height:Y1-Y0,fill:'transparent'},g);const d=Ymap[y];
+    if(d){g.style.cursor='pointer';g.addEventListener('click',()=>open(spY(d),'_blank','noopener'))}
+    bindTip(g,()=>`<b>${y}${d?', '+esc(d.title):''}</b><br>${la}: ${va}<br>${lb}: ${vb}<br><i>${YW.cov[k]} of ${YW.sung[k]} sung songs covered</i>`)});}
+function drawAll(){drawHits();drawHof();drawGH();drawHeat();drawSacred();drawThemes();drawMood();drawGenres();drawWords();drawDuel();drawAges();drawTrip()}
 drawAll();let rt;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(drawAll,120)});
 </script>
 </body>
