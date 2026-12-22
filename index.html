@@ -209,6 +209,8 @@ footer .wrap{border-top:1px solid var(--rule);padding-top:20px}
 #tip b{color:#ffd98a;font-weight:600}
 @media (prefers-reduced-motion:reduce){.case{transition:none}#tip{transition:none}}
 .liner .ln{display:block;color:#8fa196;font-size:12.5px;font-style:italic;margin-top:3px;line-height:1.45}
+.fact .ru{font-size:12.5px;line-height:1.45;color:var(--ink-2);margin-top:8px;padding-top:8px;border-top:1px solid var(--rule)}
+.fact .ru a{color:var(--ink)}
 .fact .mt{font-size:13px;color:var(--ink-2);margin-top:4px}
 </style>
 </head>
@@ -810,21 +812,27 @@ const MD=(()=>{const T=DATA.tracks,idx=T.map((_,i)=>i);
   return {yr,jy:srt[0],by:srt[srt.length-1],avg:MOOD.reduce((s,m)=>s+m[0],0)/MOOD.length,
     jolly:pick(m=>m[0]+.5*m[1]),sad:pick(m=>m[0]+.3*m[1],1),dance:pick(m=>m[2]),loud:pick(m=>m[1]),calm:0}})();
 MD.calm=DATA.tracks.map((_,i)=>i).filter(i=>i!==MD.sad).reduce((b,i)=>MOOD[i][1]<MOOD[b][1]?i:b,MD.sad===0?1:0);
-const mdName=i=>clean(DATA.tracks[i][1]),mdArt=i=>DATA.tracks[i][2].split(',').slice(0,2).join(',');
+const mdRank=(f,lo,n,ex)=>DATA.tracks.map((_,i)=>i).filter(i=>!ex.includes(i)).sort((x,y)=>lo?f(MOOD[x])-f(MOOD[y]):f(MOOD[y])-f(MOOD[x])).slice(0,n);
+const mdName=i=>clean(DATA.tracks[i][1]),mdArt=i=>mdPerf(i).slice(0,2).join(', ');
+const mdComp=new Set(['Traditional','Anonymous','George Frideric Handel','Pyotr Ilyich Tchaikovsky','Franz Xaver Gruber','Johann Sebastian Bach','Adolphe Adam','Franz Schubert','Pietro Yon','Charles Gounod','Henry John Gauntlett','John Francis Wade','Felix Mendelssohn','Mykola Leontovych','John Henry Hopkins','Lowell Mason','Craig Jessop','Mack Wilberg','Trad.','Lewis Redner','Bernard de la Monnoye']);
+function mdPerf(i){const p=DATA.tracks[i][2].split(/,\s*/).reduce((a,x)=>{if(/^(Jr\.?|Sr\.?)$/.test(x)&&a.length)a[a.length-1]+=', '+x;else a.push(x);return a},[]);const q=p.filter(x=>!mdComp.has(x));return q.length?q:p}
 const mdCol=v=>{const a=[61,134,184],b=[224,129,47];return `rgb(${a.map((x,k)=>Math.round(x+(b[k]-x)*Math.min(1,Math.max(0,v)))).join(',')})`};
 (()=>{const pc=v=>Math.round(100*v)+'%';
   Object.assign(V,{mdavg:pc(MD.avg),mdjy:`${MD.jy.d.y}, ${MD.jy.d.title}`,mdby:`${MD.by.d.y}, ${MD.by.d.title}`});
   document.querySelectorAll('#mood [data-v]').forEach(e=>{const v=V[e.dataset.v];if(v!=null)e.textContent=v});
-  const F=[['Jolliest song',MD.jolly,'r',i=>pc(MOOD[i][0])+' happy, '+pc(MOOD[i][1])+' energy'],
-    ['Saddest song',MD.sad,'',i=>pc(MOOD[i][0])+' happy'],
-    ['Most danceable',MD.dance,'r',i=>pc(MOOD[i][2])+' danceable'],
-    ['Most energetic',MD.loud,'r',i=>pc(MOOD[i][1])+' energy'],
-    ['Most peaceful',MD.calm,'',i=>pc(MOOD[i][1])+' energy']];
+  const F=[['Jolliest song',MD.jolly,'r',i=>pc(MOOD[i][0])+' happy, '+pc(MOOD[i][1])+' energy',[m=>m[0]+.5*m[1],0]],
+    ['Saddest song',MD.sad,'',i=>pc(MOOD[i][0])+' happy',[m=>m[0]+.3*m[1],1]],
+    ['Most danceable',MD.dance,'r',i=>pc(MOOD[i][2])+' danceable',[m=>m[2],0]],
+    ['Most energetic',MD.loud,'r',i=>pc(MOOD[i][1])+' energy',[m=>m[1],0]],
+    ['Most peaceful',MD.calm,'',i=>pc(MOOD[i][1])+' energy',[m=>m[1],1,[MD.sad,...mdRank(m=>m[0]+.3*m[1],1,3,[MD.sad])]]]];
   const box=$('#moodfacts');
-  F.forEach(([lab,i,c,m])=>{const d=document.createElement('div');d.className='fact'+(c?' r':'');
+  F.forEach(([lab,i,c,m,rk])=>{const d=document.createElement('div');d.className='fact'+(c?' r':'');
     d.innerHTML='<b></b><p><a target="_blank" rel="noopener noreferrer"><em></em></a> · <span class="ar"></span>, <span class="yy"></span></p><p class="mt"></p>';d.querySelector('a').href=sp(i);
     d.querySelector('b').textContent=lab;d.querySelector('em').textContent=mdName(i);d.querySelector('.ar').textContent=mdArt(i);
-    d.querySelector('.yy').textContent=DATA.tracks[i][0];d.querySelector('.mt').textContent=m(i);box.appendChild(d)});
+    d.querySelector('.yy').textContent=DATA.tracks[i][0];d.querySelector('.mt').textContent=m(i);
+    const ru=document.createElement('p');ru.className='ru';ru.append('Runners-up: ');
+    mdRank(rk[0],rk[1],3,[i,...(rk[2]||[])]).forEach((j,k)=>{if(k)ru.append(' · ');const a=document.createElement('a');a.href=sp(j);a.target='_blank';a.rel='noopener noreferrer';a.textContent=mdName(j);ru.append(a,` (${mdPerf(j)[0]}, ${DATA.tracks[j][0]})`)});
+    d.appendChild(ru);box.appendChild(d)});
   const yd=document.createElement('div');yd.className='fact';
   yd.innerHTML='<b></b><p>Jolliest year: <a class="la" target="_blank" rel="noopener noreferrer"><em class="a"></em></a></p><p>Bluest year: <a class="lb" target="_blank" rel="noopener noreferrer"><em class="b"></em></a></p>';yd.querySelector('.la').href=spY(MD.jy.d);yd.querySelector('.lb').href=spY(MD.by.d);
   yd.querySelector('b').textContent='By year';yd.querySelector('.a').textContent=`${MD.jy.d.y}, ${MD.jy.d.title} (${pc(MD.jy.avg)})`;
