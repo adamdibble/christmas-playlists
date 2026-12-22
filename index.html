@@ -235,6 +235,11 @@ footer .wrap{border-top:1px solid var(--rule);padding-top:20px}
 .wdet ol{margin:0;padding-left:20px;columns:2 260px;column-gap:28px}
 .wdet li{margin:2px 0;break-inside:avoid}
 .wdet .c{color:var(--ink-2)}
+.wimg{display:block;width:100%;height:auto;margin:8px 0 14px;border-radius:8px}
+.wfind label{display:block;font-weight:600;font-size:14px;margin-bottom:6px}
+.wfind div{display:flex;gap:8px;flex-wrap:wrap}
+.wfind input{flex:1 1 200px;font:inherit;font-size:16px;min-height:44px;padding:8px 12px;border:1px solid var(--rule);border-radius:10px;background:#fff;color:var(--ink)}
+.wfind button{font:inherit;font-size:15px;min-height:44px;padding:0 18px;border:0;border-radius:10px;background:var(--ink);color:#fff;cursor:pointer}
 </style>
 </head>
 <body>
@@ -475,15 +480,14 @@ footer .wrap{border-top:1px solid var(--rule);padding-top:20px}
     <div class="wfacts" id="wfacts"></div>
     <div class="chart">
       <h3>The word cloud</h3>
-      <p class="sub">The bigger the word, the more it's sung. Tap a word to see which songs sing it.</p>
-      <div class="wmode" role="group" aria-label="Which songs">
-        <button type="button" data-m="all" aria-pressed="true">All songs</button>
-        <button type="button" data-m="pd" aria-pressed="false">Carols & hymns</button>
-        <button type="button" data-m="mod" aria-pressed="false">Modern standards</button>
-      </div>
-      <div class="legend" id="wlegend"></div>
-      <div class="wcloud" id="wcloud"></div>
-      <div class="wdet" id="wdet" aria-live="polite"><p class="sub">Tap any word above.</p></div>
+      <p class="sub">The bigger the word, the more it's sung across all 79 songs.</p>
+      <img class="wimg" src="wordcloud.jpg" width="966" height="517" alt="Word cloud of the most-sung words. Christmas is largest, followed by Christ, bells, sing, ring, born, night, lord, love, snow, king and merry." loading="lazy">
+      <form class="wfind" id="wfind" role="search">
+        <label for="wq">Look up a word</label>
+        <div><input id="wq" type="search" placeholder="snow, angels, reindeer…" autocomplete="off" list="wlist"><button type="submit">Find songs</button></div>
+        <datalist id="wlist"></datalist>
+      </form>
+      <div class="wdet" id="wdet" aria-live="polite"><p class="sub">Type a word to see which songs sing it and how often.</p></div>
       <p class="sub" style="margin-top:12px">Covers 54 traditional carols and hymns (pre-1929, public domain) and 25 modern standards, about 45% of all your sung tracks. Filler words like "the" and "and," and sounds like "fa la la" and "pa rum pum pum," are left out of the cloud and counted in the tallies above.</p>
     </div>
     <div class="chart">
@@ -987,25 +991,17 @@ const wTot=(e,m)=>e[1].reduce((t,[j,c])=>{const s=WD.songs[j];return t+((m==='al
   const F=[[f(C.christmas),'times "Christmas" is sung'],[`${C.christ+C.jesus} vs ${C.santa}`,'Christ and Jesus vs. Santa'],[f(C.la),'"la"s, mostly from Deck the Halls'],[f(C.pum),'"pum"s from Little Drummer Boy'],[f(C.ding),'"ding"s, from Sleigh Ride and the bell carols'],[`${C.snow} vs ${C.love}`,'snow vs. love']];
   $('#wfacts').innerHTML=F.map(()=>'<div><b></b><span></span></div>').join('');
   [...$('#wfacts').children].forEach((d,i)=>{d.querySelector('b').textContent=F[i][0];d.querySelector('span').textContent=F[i][1]});
-  const lg=$('#wlegend');[['Christmas','--berry'],...WCAT].forEach(([n,v])=>{const s=document.createElement('span');s.innerHTML='<i></i>';s.querySelector('i').style.background=css(v);s.append(n);lg.appendChild(s)});
-  document.querySelectorAll('.wmode button').forEach(b=>b.addEventListener('click',()=>{wMode=b.dataset.m;document.querySelectorAll('.wmode button').forEach(x=>x.setAttribute('aria-pressed',x===b));drawWords()}));})();
+  const dl=$('#wlist');WD.words.filter(e=>!WSTOP.has(e[0])).forEach(e=>{const o=document.createElement('option');o.value=e[0];dl.appendChild(o)});
+  $('#wfind').addEventListener('submit',ev=>{ev.preventDefault();const q=$('#wq').value.trim().toLowerCase();const e=WD.words.find(x=>x[0]===q);
+    if(e)wShow(e);else{const d=$('#wdet');d.innerHTML='<p class="sub"></p>';d.firstChild.textContent=q?`"${q}" isn't among the most-sung words. Try another.`:'Type a word first.'}});})();
 function wShow(e){wSel=e[0];const det=$('#wdet');det.innerHTML='';
   const rows=e[1].filter(([j])=>{const s=WD.songs[j];return wMode==='all'||(wMode==='pd')===!!s[3]}).map(([j,c])=>[j,c,c*WD.songs[j][1]]).sort((a,b)=>b[2]-a[2]);
   const h=document.createElement('h4');h.textContent=`"${e[0]}" is sung ${wTot(e,wMode).toLocaleString()} times in ${rows.length} song${rows.length>1?'s':''}`;det.appendChild(h);
   const ol=document.createElement('ol');rows.forEach(([j,c])=>{const s=WD.songs[j],li=document.createElement('li');
     const a=document.createElement(s[2]!=null?'a':'span');a.textContent=s[0];if(s[2]!=null){a.href=sp(s[2]);a.target='_blank';a.rel='noopener noreferrer'}
     const sp2=document.createElement('span');sp2.className='c';sp2.textContent=` ${c}× in the song · ${s[1]} version${s[1]>1?'s':''}`;li.append(a,sp2);ol.appendChild(li)});det.appendChild(ol);
-  document.querySelectorAll('#wcloud button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.w===wSel))}
-function drawWords(){const box=$('#wcloud');box.innerHTML='';
-  const narrow=box.clientWidth<560,N=narrow?55:90;
-  const list=WD.words.filter(e=>!WSTOP.has(e[0])).map(e=>[e,wTot(e,wMode)]).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]).slice(0,N);
-  if(!list.length)return;const mx=list[0][1],mn=list[list.length-1][1],lo=narrow?13:14,hi=narrow?44:68;
-  const order=list.map((x,i)=>[x,(i*0.618034)%1]).sort((a,b)=>a[1]-b[1]).map(x=>x[0]);
-  order.forEach(([e,t])=>{const b=document.createElement('button');b.type='button';b.dataset.w=e[0];b.textContent=e[0];
-    const r=Math.sqrt((t-mn)/((mx-mn)||1));b.style.fontSize=(lo+(hi-lo)*r).toFixed(1)+'px';
-    const c=wcat(e[0]);b.style.color=c?css(c[1]):css('--ink-2');if(r>.45)b.style.fontWeight=600;
-    b.setAttribute('aria-pressed',e[0]===wSel);b.title=`${e[0]}: ${t.toLocaleString()}`;b.addEventListener('click',()=>wShow(e));box.appendChild(b)});
-  if(wSel){const e=WD.words.find(x=>x[0]===wSel);if(e&&wTot(e,wMode))wShow(e);else $('#wdet').innerHTML='<p class="sub">Tap any word above.</p>'}}
+}
+function drawWords(){}
 const YW={"years":[2000,2001,2002,2003,2004,2005,2006,2007,2008,2009,2010,2011,2012,2013,2014,2015,2016,2017,2018,2019,2020,2021,2022,2023,2024,2025,2026,2027,2028,2029,2030,2031,2032,2033],"cov":[11,8,11,8,9,6,9,9,17,9,12,12,8,9,11,14,9,9,11,14,12,11,11,9,0,16,16,15,32,14,31,24,2,5],"sung":[19,13,23,24,15,23,12,24,35,18,29,50,22,21,22,22,19,23,23,21,23,25,26,22,0,47,46,23,75,29,52,34,7,33],"w":{"jesus":[10,10,12,14,0,0,13,5,44,11,2,15,10,4,13,14,0,12,6,11,10,8,15,6,0,16,15,16,30,8,22,15,0,0],"santa":[43,1,3,0,8,2,0,0,0,0,9,1,1,6,0,0,43,0,2,9,1,1,8,1,0,9,6,7,50,8,52,1,0,0],"snow":[4,4,11,3,6,2,0,17,0,0,6,4,3,14,3,7,9,2,12,5,15,12,8,8,0,7,10,6,14,14,27,8,0,0],"love":[4,5,6,9,13,2,1,9,13,5,7,6,1,1,9,19,12,5,2,4,9,9,6,4,0,12,11,5,18,9,26,9,1,3],"peace":[5,3,2,0,0,2,0,2,13,10,0,3,4,4,7,8,1,0,6,3,3,4,3,1,0,3,9,0,16,6,16,2,0,0],"joy":[3,2,7,6,6,2,3,2,9,11,0,2,2,3,14,4,0,1,1,10,2,2,2,2,0,6,9,19,11,11,10,19,0,0],"night":[14,15,4,1,4,3,6,3,13,10,2,10,8,2,4,14,11,4,3,13,16,17,19,11,0,14,20,4,27,14,28,18,0,0],"day":[23,6,4,6,1,0,2,7,5,6,27,1,6,6,6,34,4,7,7,22,11,5,2,5,0,10,5,7,12,8,16,22,3,0]}};
 const DUELS=[['jesus','santa','Jesus & Christ','Santa & Claus','--gold','--th-n'],['snow','love','Snow','Love','--th-w','--pine'],['joy','peace','Joy','Peace','--th-c','--th-p'],['night','day','Night','Day','--ink','--gold']];
 let wDuel=0;
