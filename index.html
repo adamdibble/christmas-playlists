@@ -419,6 +419,25 @@ footer .wrap{border-top:1px solid var(--rule);padding-top:20px}
     </div>
   </div>
 </section>
+<section id="genres">
+  <div class="wrap">
+    <span class="kicker">What it sounds like</span>
+    <h2>Crooners, choirs and a little punk rock</h2>
+    <p class="lede">Every song sorted into a broad style by its performer. <span data-v="g1">Crooners and standards</span> lead the way with <span data-v="g1n">250</span> songs, followed closely by <span data-v="g2">choirs and classical</span> with <span data-v="g2n">243</span>.</p>
+    <div class="chart">
+      <h3>Songs by style</h3>
+      <p class="sub">All <span data-v="tracks">1,190</span> songs, one style each. Hover a bar for the artists who show up most.</p>
+      <svg id="genrechart" role="img" aria-label="Bar chart of songs by musical style"></svg>
+    </div>
+    <div class="chart">
+      <h3>The mix, year by year</h3>
+      <p class="sub">Each column is one year's playlist, split by style. Hover a column for the breakdown, or click it to open the playlist.</p>
+      <div class="legend" id="genrelegend"></div>
+      <svg id="genreyears" role="img" aria-label="Stacked column chart of musical styles in each year's playlist"></svg>
+    </div>
+    <div class="facts" id="genrefacts" style="grid-template-columns:repeat(auto-fill,minmax(240px,1fr))"></div>
+  </div>
+</section>
 <section id="ages">
   <div class="wrap">
     <span class="kicker">How old are the songs?</span>
@@ -863,7 +882,44 @@ function drawMood(){
     bindTip(c,()=>`<b>${esc(mdName(i))}</b><br>${esc(mdArt(i))}, ${DATA.tracks[i][0]}<br>${Math.round(100*m[0])}% happy · ${Math.round(100*m[1])}% energy<br><i>Click to play in Spotify</i>`)});
   q.forEach(([t,vx,vy,an],k)=>el('text',{x:sx(vx),y:sy2(vy)+(vy>.5?10:-2),'text-anchor':an,class:'lbl',stroke:'#fff','stroke-width':5,'paint-order':'stroke','pointer-events':'none'},svg,`${t} · ${cnt[k]}`));
 }
-function drawAll(){drawHits();drawHof();drawGH();drawHeat();drawSacred();drawThemes();drawMood();drawAges();drawTrip()}
+const GEN="VVRVRVRVVVSVJJVRJJRRVCCFNCJVJVJVJVFFRPCPPFPRJVCVFVVJRVFJVVVJSVJVSJVSVJRCVVVJVVVVVVVRRRCFRRFRFCCFSVFVJJJPJVVJVJJJCNJVSJJVJRRRRRFFRFRRRRRRRRRRRRRRPCCCCCFPCCCCCCCCCCCCCCCCCCVJJVVVVVVVJJCFRFFRRRRRSRSCCCCCCCCCCCCPCCCNCCCFCCCCCCCCCFCFNRNRCNCCCCCCCCCCPFFVFVRCRRRVVFJCJCFFRPJVNCRFVFVVVRRVNFSFNFJPNVVCCVVNRRFFFFFFFFFFFFFFRFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFSJVVSFVRFRFRVFFJJJSVCVVSRRVRVFJVJVCRVVFCCRCCVVVRSFRSJSRPVRVSRRRFJCCPPRVCFVCCCFCFVFVSRRSSFJJJVRRCVCJCSFFVVCVVRRRRRVVRRRRSSJJRJVRFRFSJCSJSVCVVVVJCFRFVFJVVCFVFFJPRRRFSFSVVSSSVSFRCRCCSVFPRFSVRSRJSSSVVFJFRFSFJFJCCCSCRVVVVSFVRRCJVRRRRRFRVVVRSVJRFCJSRVVVRJRSJVVPRFFFRVPVCFRVSSFRRRCVVVVRRFSRFFRCVVFRRRRRRNRRNRRRRRRRRRRRRRRRNFRRJJJJPPPJPPPPPPPPPCPRRPPPPPPSPPPPPCPSPPCPPPPPPPPPRPCPRJRRPPRCPJRRCCRCCJJCPFCFPCVFJRSVRSVVSRFFSSFFSSFFRRRVRRRRVFVRFRVFRVRRRFRRRSVCJCFVJVSFCVVRFFCSRSFVSRSJSPSSVFVRVRSRSSRVRRFVVCFFVJVJJJVJVJJJVJVJJJVJJJJJJJVJJJJJVJJVJJSJJCVFRVVVSSRVVRVRRSFVFSSSSVRRRRRSSJFVRSVJFVVRVVSVFVFVCFRFCCCJFCRJFCVFVRPSVVJFFCCCCRVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVFRVJSVVRFVFVSFVVJVVVVVVVVVSSSSJFRFFFVVVVPCCFCSFSCCVVSCVVSCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCSCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCPVJPPFCCVVFSVRFRRSVJSJVVFSSSSSFJRJJPCCCCCCCCCFJJ";
+const GN={V:['Crooners & standards','#c48a12'],C:['Choirs & classical','#178a5c'],R:['Rock & pop','#c22a44'],F:['Country & folk','#8a5a2b'],J:['Jazz','#3d86b8'],S:['Soul, R&B & gospel','#9c3b6b'],P:['Piano & instrumental','#8a948e'],N:['Novelty & kids','#e0812f']};
+const GA=(()=>{const T=DATA.tracks,cnt={},art={},by={};
+  T.forEach((t,i)=>{const k=GEN[i];cnt[k]=(cnt[k]||0)+1;const a=mdPerf(i)[0];(art[k]=art[k]||{})[a]=(art[k][a]||0)+1;
+    const y=(by[t[0]]=by[t[0]]||{n:0});y[k]=(y[k]||0)+1;y.n++});
+  const order=Object.keys(GN).sort((a,b)=>(cnt[b]||0)-(cnt[a]||0));
+  const top=k=>Object.entries(art[k]||{}).sort((a,b)=>b[1]-a[1]).slice(0,5);
+  const best=k=>{let b=null;Y.forEach(d=>{const r=by[d.y];if(!r)return;const v=(r[k]||0)/r.n;if(!b||v>b.v)b={d,v,c:r[k]||0,n:r.n}});return b};
+  return {cnt,order,top,by,best}})();
+(()=>{const nm=k=>GN[k][0].toLowerCase().replace('&','and'),o=GA.order;
+  Object.assign(V,{g1:GN[o[0]][0].replace('&','and'),g1n:GA.cnt[o[0]],g2:nm(o[1]),g2n:GA.cnt[o[1]]});
+  document.querySelectorAll('#genres [data-v]').forEach(e=>{const v=V[e.dataset.v];if(v!=null)e.textContent=typeof v==='number'&&v>2100?v.toLocaleString():v});
+  const lg=$('#genrelegend');o.forEach(k=>{const s=document.createElement('span');s.innerHTML='<i></i>';s.querySelector('i').style.background=GN[k][1];s.append(GN[k][0]);lg.appendChild(s)});
+  const box=$('#genrefacts');[['J','Most jazz'],['C','Most choral'],['R','Most rock & pop'],['F','Most country & folk']].forEach(([k,lab])=>{const b=GA.best(k);if(!b)return;
+    const d=document.createElement('div');d.className='fact';d.innerHTML='<b class="num"></b><p></p>';d.querySelector('b').textContent=Math.round(100*b.v)+'%';d.querySelector('b').style.color=GN[k][1];
+    const p=d.querySelector('p');p.append(lab+': ');const a=document.createElement('a');a.href=spY(b.d);a.target='_blank';a.rel='noopener noreferrer';const em=document.createElement('em');em.textContent=`${b.d.y}, ${b.d.title}`;a.appendChild(em);p.append(a,`, ${b.c} of its ${b.n} songs.`);box.appendChild(d)});})();
+function drawGenres(){
+  let svg=$('#genrechart');svg.innerHTML='';
+  let W=svg.parentNode.clientWidth-36,narrow=W<560,lw=narrow?150:180,rowH=34,H=GA.order.length*rowH+8,max=Math.max(...Object.values(GA.cnt));
+  svg.setAttribute('viewBox',`0 0 ${W} ${H}`);const x0=lw,x1=W-70,sx=v=>(x1-x0)*v/max;
+  GA.order.forEach((k,i)=>{const y=i*rowH+4,g=el('g',{},svg),n=GA.cnt[k];
+    el('text',{x:lw-10,y:y+17,'text-anchor':'end',class:'lbl'},g,GN[k][0]);
+    el('rect',{x:x0,y:y+4,width:sx(n),height:rowH-14,fill:GN[k][1],rx:4},g);
+    el('text',{x:x0+sx(n)+6,y:y+17,class:'val'},g,`${n} · ${Math.round(100*n/DATA.tracks.length)}%`);
+    el('rect',{x:0,y,width:W,height:rowH,fill:'transparent'},g);
+    bindTip(g,()=>`<b>${GN[k][0]}</b>: ${n} songs<br>${GA.top(k).map(([a,c])=>esc(a)+(c>1?` ×${c}`:'')).join('<br>')}`)});
+  svg=$('#genreyears');svg.innerHTML='';
+  W=svg.parentNode.clientWidth-36;H=240;const X0=34,X1=W-4,Y0=8,Y1=H-26,n=Y.length,bw=(X1-X0)/n,sy=v=>Y1-(Y1-Y0)*v;
+  svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
+  [0,.25,.5,.75,1].forEach(v=>el('text',{x:X0-6,y:sy(v)+4,'text-anchor':'end'},svg,Math.round(v*100)+'%'));
+  Y.forEach((d,k)=>{const r=GA.by[d.y];if(!r)return;const x=X0+k*bw,g=el('g',{},svg);let acc=0;
+    GA.order.forEach(c=>{const v=(r[c]||0)/r.n;if(!v)return;el('rect',{x:x+1,y:sy(acc+v),width:Math.max(2,bw-2),height:sy(acc)-sy(acc+v),fill:GN[c][1]},g);acc+=v});
+    if(k%(W<560?4:2)===0)el('text',{x:x+bw/2,y:H-8,'text-anchor':'middle'},g,"'"+String(d.y).slice(2));
+    el('rect',{x,y:Y0,width:bw,height:Y1-Y0,fill:'transparent'},g);g.style.cursor='pointer';
+    g.addEventListener('click',()=>open(spY(d),'_blank','noopener'));
+    bindTip(g,()=>`<b>${d.y}, ${esc(d.title)}</b><br>`+GA.order.filter(c=>r[c]).map(c=>`${GN[c][0]}: ${r[c]}`).join('<br>'))});
+}
+function drawAll(){drawHits();drawHof();drawGH();drawHeat();drawSacred();drawThemes();drawMood();drawGenres();drawAges();drawTrip()}
 drawAll();let rt;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(drawAll,120)});
 </script>
 </body>
